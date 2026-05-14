@@ -39,6 +39,27 @@ QUESTIONS = {
         "Is the main person making direct eye contact with the camera? "
         "Answer with exactly one word: yes or no."
     ),
+    # ── TODO (Task 2 · Step 1) ────────────────────────────────────────────
+    # Add 2 new questions that are useful for Russian political image analysis.
+    # Keep answers short and structured so they are easy to evaluate.
+    #
+    # Template:  "your_key": "Your question here. Answer format: ...",
+    #
+    # Ideas:
+    #   "party_symbols": "What political party symbols, logos, or flags are
+    #                     visible? List each one. If none, say 'none'.",
+    #
+    #   "crowd_size":    "How many people are visible in this image?
+    #                     Choose one: single person, small group (2–10),
+    #                     large crowd (more than 10).",
+    #
+    #   "setting":       "Where does this scene take place? Choose one:
+    #                     outdoors, indoor hall, studio, other.",
+    #
+    # After adding your questions, run:
+    #   python llava_vqa.py --images data/images/ --question your_key
+    # Compare LLaVA's answers to your own manual labels. Where does it fail?
+    # ─────────────────────────────────────────────────────────────────────
 }
 
 

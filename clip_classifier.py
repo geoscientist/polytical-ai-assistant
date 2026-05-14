@@ -20,12 +20,37 @@ CATEGORIES = [
     "policy infographic",
     "attack ad",
     "constituent meeting",
+    # ── TODO (Task 1 · Step 1) ────────────────────────────────────────────
+    # Add 2–3 new image categories relevant to Russian political science.
+    # Each category becomes a text prompt for CLIP to compare against.
+    #
+    # Ideas: "party congress", "press conference", "electoral debate",
+    #        "protest march", "victory celebration"
+    #
+    # You can also try Russian-language categories — does CLIP understand them?
+    #   "партийный съезд", "пресс-конференция", "предвыборные дебаты"
+    #
+    # After adding categories, re-run the classifier and check whether
+    # accuracy on your test set improves or degrades.
+    # ─────────────────────────────────────────────────────────────────────
 ]
 
 PROMPT_TEMPLATES = {
     "canonical": "a photo of a {}",
     "political": "political {} in Russia",
     "news": "news photograph of a {}",
+    # ── TODO (Task 1 · Step 2) ────────────────────────────────────────────
+    # Write your own prompt template and add it here.
+    # A good template adds political/geographic context that helps CLIP.
+    #
+    # Try one of these (replace "..." with a descriptive phrase):
+    #   "russian_2021": "a 2021 Russian election photograph of a {}",
+    #   "social_media": "social media photo of a {}",
+    #   "your_key":     "...",
+    #
+    # Then run: python clip_classifier.py --images data/images/ --template your_key
+    # Compare the confusion matrices for each template. Which works best, and why?
+    # ─────────────────────────────────────────────────────────────────────
 }
 
 _clip_cache: dict = {}

@@ -32,9 +32,20 @@ _gpt2_cache: dict = {}
 _roberta_cache: dict = {}
 _deepfake_cache: dict = {}
 
-# Perplexity thresholds (empirical for Russian political text)
-# Human: ~50–250+; AI (GPT-4-class): ~10–45
-_PPL_AI_THRESHOLD = 45.0
+# ── TODO (Task 3 · Step 1) ────────────────────────────────────────────────────
+# Calibrate the perplexity threshold for your dataset.
+#
+# How to find the right value:
+#   1. Run the detector on 5–10 real human texts from your dataset:
+#        python fake_detector.py --text "..." --method perplexity
+#   2. Note the perplexity values for human texts (expect ~80–250+).
+#   3. Do the same for 5–10 AI-generated texts (expect ~15–50).
+#   4. Set the threshold to a value between the two clusters.
+#
+# Current default: 45.0 (works reasonably for English; Russian may differ).
+# Adjust this number based on your experiments:
+_PPL_AI_THRESHOLD = 45.0  # ← change this value after calibration
+# ─────────────────────────────────────────────────────────────────────────────
 
 
 def _get_device() -> str:
@@ -203,6 +214,33 @@ def analyze_patterns(text: str, perplexity: float | None = None) -> list[str]:
         para_std = math.sqrt(sum((l - para_mean) ** 2 for l in para_lengths) / len(para_lengths))
         if para_std / (para_mean + 1) < 0.2:
             flags.append("Paragraph lengths are suspiciously uniform")
+
+    # ── TODO (Task 3 · Step 2) ────────────────────────────────────────────
+    # Add 1–2 new pattern rules that detect AI-generated political text.
+    # Each rule should append a descriptive string to `flags`.
+    #
+    # Ideas for Russian political text:
+    #
+    # Rule A — Bureaucratic vocabulary
+    #   AI often overuses formal bureaucratic phrases. Count them:
+    #
+    #   bureaucratic = re.findall(
+    #       r"\b(обеспечение|реализация|в рамках|в соответствии|эффективный|комплексный)\b",
+    #       text.lower()
+    #   )
+    #   if len(bureaucratic) > 3:
+    #       flags.append(f"Heavy bureaucratic vocabulary ({len(bureaucratic)} markers)")
+    #
+    # Rule B — Absence of first-person pronouns
+    #   Human political speech uses "я", "мы", "нас". AI text often avoids them:
+    #
+    #   first_person = re.findall(r"\b(я|мы|нас|нам|меня|мне)\b", text.lower())
+    #   if len(text.split()) > 30 and not first_person:
+    #       flags.append("No first-person pronouns — unusual for a speech or statement")
+    #
+    # Implement at least one rule and test it on 3 real + 3 AI texts.
+    # Does it reduce false positives, or create new ones? Discuss in your report.
+    # ─────────────────────────────────────────────────────────────────────
 
     return flags
 

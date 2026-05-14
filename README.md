@@ -497,6 +497,91 @@ result = analyze_text("Ваш текст здесь...", method="both")
 # result["explanation"] → human-readable verdict
 ```
 
+### Student Tasks (v3)
+
+These are the parts of the code you need to write yourself. Each task is marked with a `# TODO` comment in the source file.
+
+#### Task 1 · CLIP image classification — [`clip_classifier.py`](clip_classifier.py)
+
+**Step 1 — Add new image categories**
+
+Open [clip_classifier.py](clip_classifier.py) and find the `CATEGORIES` list (line ~17). Add 2–3 new categories that make sense for Russian political science. For example:
+
+```python
+CATEGORIES = [
+    "rally",
+    "candidate portrait",
+    ...
+    "party congress",       # ← your addition
+    "press conference",     # ← your addition
+]
+```
+
+Then re-run classification and compare confusion matrices before and after.
+
+**Step 2 — Write your own prompt template**
+
+Find the `PROMPT_TEMPLATES` dict (line ~25). Add one new template with a descriptive key:
+
+```python
+PROMPT_TEMPLATES = {
+    "canonical": "a photo of a {}",
+    ...
+    "your_key": "a 2021 Russian election photograph of a {}",  # ← your addition
+}
+```
+
+Run: `python clip_classifier.py --images data/images/ --template your_key`
+
+Compare the accuracy vs. the `canonical` template. Explain the difference in your report.
+
+---
+
+#### Task 2 · LLaVA visual Q&A — [`llava_vqa.py`](llava_vqa.py)
+
+**Step 1 — Add new VQA questions**
+
+Open [llava_vqa.py](llava_vqa.py) and find the `QUESTIONS` dict (line ~25). Add 2 new questions useful for political image analysis:
+
+```python
+QUESTIONS = {
+    ...
+    "party_symbols": "What political party symbols or logos are visible? List each one.",  # ← your addition
+    "crowd_size":    "How many people are visible? Choose: single person, small group (2–10), large crowd (10+).",  # ← your addition
+}
+```
+
+Run your questions on 5 images. Where does LLaVA succeed and where does it fail?
+
+---
+
+#### Task 3 · Fake text detector — [`fake_detector.py`](fake_detector.py)
+
+**Step 1 — Calibrate the perplexity threshold**
+
+Find `_PPL_AI_THRESHOLD` (line ~37). Run the detector on 5–10 texts from your dataset using `--method perplexity`. Record the perplexity values. Then update the threshold:
+
+```python
+_PPL_AI_THRESHOLD = 45.0  # ← change this based on your experiments
+```
+
+**Step 2 — Add a new pattern rule**
+
+Find the `# TODO (Task 3 · Step 2)` block inside `analyze_patterns()`. Implement at least one new rule. Example — detecting bureaucratic vocabulary:
+
+```python
+bureaucratic = re.findall(
+    r"\b(обеспечение|реализация|в рамках|в соответствии|эффективный)\b",
+    text.lower()
+)
+if len(bureaucratic) > 3:
+    flags.append(f"Heavy bureaucratic vocabulary ({len(bureaucratic)} markers)")
+```
+
+Test your rule on 3 real + 3 AI texts. Does it add useful signal or create false positives?
+
+---
+
 ### CLI reference (v3)
 
 ```bash
