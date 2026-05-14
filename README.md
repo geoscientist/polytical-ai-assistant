@@ -338,6 +338,66 @@ Place in `data/videos/` named as `party_year_topic.mp4`:
 
 Sources: official YouTube channels of КПРФ TV, ЛДПР, Единая Россия; search «Дебаты ЦИК 2021».
 
+### Student Tasks (v2)
+
+These are the parts of the code you need to write yourself. Each task is marked with a `# TODO` comment in the source file.
+
+#### Task 1 · CLIP image classification — [`clip_classifier.py`](clip_classifier.py)
+
+**Step 1 — Add new image categories**
+
+Open [clip_classifier.py](clip_classifier.py) and find the `CATEGORIES` list (line ~17). Add 2–3 new categories relevant to Russian political science:
+
+```python
+CATEGORIES = [
+    "rally",
+    "candidate portrait",
+    ...
+    "party congress",       # ← your addition
+    "press conference",     # ← your addition
+]
+```
+
+Re-run the classifier and compare confusion matrices before and after adding your categories.
+
+**Step 2 — Write your own prompt template**
+
+Find the `PROMPT_TEMPLATES` dict (line ~25). Add one new template:
+
+```python
+PROMPT_TEMPLATES = {
+    "canonical": "a photo of a {}",
+    ...
+    "your_key": "a 2021 Russian election photograph of a {}",  # ← your addition
+}
+```
+
+Run: `python clip_classifier.py --images data/images/ --template your_key`
+
+Compare accuracy vs. `canonical`. Explain the difference in your report.
+
+---
+
+#### Task 2 · LLaVA visual Q&A — [`llava_vqa.py`](llava_vqa.py)
+
+**Step 1 — Add new VQA questions**
+
+Open [llava_vqa.py](llava_vqa.py) and find the `QUESTIONS` dict (line ~25). Add 2 new questions for Russian political image analysis:
+
+```python
+QUESTIONS = {
+    ...
+    "party_symbols": "What political party symbols or logos are visible? List each one.",  # ← your addition
+    "crowd_size":    "How many people are visible? Choose: single person, small group (2–10), large crowd (10+).",  # ← your addition
+}
+```
+
+Run on 5 images: `python llava_vqa.py --images data/images/ --question party_symbols`
+
+Manually verify the answers. Where does LLaVA succeed and where does it fail?
+
+---
+
 ### CLI reference (v2)
 
 ```bash
