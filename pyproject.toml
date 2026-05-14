@@ -17,6 +17,17 @@ sentence-transformers = ">=2.7.0"
 pypdf = ">=4.2.0"
 python-dotenv = ">=1.0.0"
 openai = ">=1.30.0"
+# v2 multimodal dependencies
+torch = ">=2.1.0"
+torchvision = ">=0.16.0"
+transformers = ">=4.40.0"
+Pillow = ">=10.0.0"
+opencv-python-headless = ">=4.9.0"
+openai-whisper = ">=20231117"
+moviepy = ">=1.0.3"
+scikit-learn = ">=1.4.0"
+matplotlib = ">=3.8.0"
+requests = ">=2.31.0"
 
 [build-system]
 requires = ["poetry-core"]

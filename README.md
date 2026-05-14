@@ -1,5 +1,7 @@
 # Political Compass: RAG Assistant for Party Program Analysis
 
+> **Branch `v2-multimodal-assistant`** adds multimodal capabilities — see [v2 section](#v2-multimodal-assistant) below.
+
 A Retrieval-Augmented Generation (RAG) system for analyzing policy documents of Russian political parties. Ask a question, and the system will find relevant excerpts from party programs and generate an analytical answer.
 
 ## Architecture
@@ -207,3 +209,160 @@ After adding several parties, test the system:
 - [Streamlit Chat Documentation](https://docs.streamlit.io/develop/api-reference/chat)
 - [FAISS Vector Store (LangChain)](https://python.langchain.com/docs/integrations/vectorstores/faiss/)
 - [Multilingual E5 Embeddings](https://huggingface.co/intfloat/multilingual-e5-small)
+
+---
+
+## v2: Multimodal Assistant
+
+> **Branch:** `v2-multimodal-assistant`
+>
+> All vision models run **locally** — no external API for image or video analysis.
+
+### What's new in v2
+
+| Feature | File | Task |
+|---------|------|------|
+| Zero-shot image classification (CLIP) | [clip_classifier.py](clip_classifier.py) | Task 1 |
+| Visual Q&A (LLaVA via Ollama) | [llava_vqa.py](llava_vqa.py) | Task 2 |
+| Video ingestion (Whisper + LLaVA + FAISS) | [ingest_multimodal.py](ingest_multimodal.py) | Task 3 |
+| Extended RAG with video search | [rag_pipeline_v2.py](rag_pipeline_v2.py) | — |
+| 3-tab Streamlit UI | [political_assistant_v2.py](political_assistant_v2.py) | — |
+
+### Architecture v2
+
+```text
++----------------------------------------------------------+
+|             political_assistant_v2.py                    |
+|   Tab 1: Text RAG | Tab 2: Images | Tab 3: Video Search  |
++------------------+-----------+---------------------------+
+                   |           |
+        +----------+    +------+----------+
+        |               |                 |
++-------+------+ +------+------+ +--------+------+
+| CLIP-ViT     | | LLaVA       | | Whisper       |
+| (zero-shot   | | (VQA via    | | (ASR, local)  |
+|  retrieval)  | |  Ollama)    | +-------+-------+
++--------------+ +-------------+         |
+        |                                v
+        |                       +--------+-------+
+        |                       | Frame sampler  |
+        |                       | (opencv, 1fps) |
+        |                       +--------+-------+
+        |                                |
+        +--------------------------------+
+                         |
+              +----------+----------+
+              |   FAISS Vector DB   |
+              | faiss_index (text)  |
+              | faiss_index_v2 (AV) |
+              +---------------------+
+```
+
+### Local model stack
+
+| Component | Model | Storage |
+|-----------|-------|---------|
+| Image classification | `openai/clip-vit-base-patch32` (HuggingFace) | ~400 MB |
+| Visual Q&A | `llava` (Ollama, 4-bit) | ~4 GB |
+| Speech-to-text | `openai/whisper-base` | ~150 MB |
+| Text embeddings | `intfloat/multilingual-e5-small` (existing) | ~120 MB |
+
+Runs on CPU; Apple Silicon MPS acceleration is used automatically for CLIP.
+
+### Prerequisites
+
+```bash
+# 1. Install Ollama and pull llava
+brew install ollama
+ollama pull llava
+ollama serve          # keep running in a separate terminal
+
+# 2. Install Python dependencies (from the v2 branch)
+git checkout v2-multimodal-assistant
+poetry install
+```
+
+**Hardware:** 8 GB RAM minimum, 16 GB recommended (for LLaVA). Apple Silicon M-series or modern Intel Mac.
+
+### Quick start (v2)
+
+```bash
+# Step 1 – index text documents (same as v1)
+python ingest.py
+
+# Step 2 – index campaign videos (optional, for Tab 3)
+python ingest_multimodal.py --videos data/videos/
+
+# Step 3 – launch the multimodal app
+streamlit run political_assistant_v2.py
+```
+
+### Data guide
+
+#### Task 1 — Images for CLIP (100 images across 5 categories)
+
+Place images in `data/images/` named as `party_category_NNN.jpg`, e.g. `kprf_rally_001.jpg`.
+
+| Category | Russian | Where to find |
+|----------|---------|---------------|
+| `rally` | Митинг/акция | kprf.ru, ldpr.ru, Wikimedia Commons |
+| `candidate portrait` | Портрет кандидата | cikrf.ru (open data), party websites |
+| `policy infographic` | Инфографика программы | VK-groups of parties, party websites |
+| `attack ad` | Атакующая реклама | YouTube party channels, meduza.io |
+| `constituent meeting` | Встреча с избирателями | Regional party news |
+
+Create `data/labels.json` for evaluation:
+```json
+{"kprf_rally_001.jpg": "rally", "ldpr_portrait_001.jpg": "candidate portrait", ...}
+```
+
+#### Task 2 — Images for LLaVA VQA
+
+| Type | Content | Source |
+|------|---------|--------|
+| Protest photos | Акции КПРФ, ЛДПР 2018–2024 | Wikimedia Commons, ТАСС |
+| Candidate portraits | Кандидаты ГД 2021 | cikrf.ru |
+| Debate screenshots | Дебаты Первый канал / Россия-1 | YouTube |
+
+#### Task 3 — Videos for multimodal RAG (5 videos, 2–3 min each)
+
+Place in `data/videos/` named as `party_year_topic.mp4`:
+
+| File | Content |
+|------|---------|
+| `kprf_2021_campaign.mp4` | Предвыборный ролик КПРФ 2021 |
+| `ldpr_2021_zhirinovsky.mp4` | Речь Жириновского на съезде |
+| `er_2021_medvedev.mp4` | Выступление Медведева на съезде ЕР |
+| `debate_2021_healthcare.mp4` | Дебаты о здравоохранении (ЦИК 2021) |
+| `sr_2021_mironov.mp4` | Программная речь Миронова |
+
+Sources: official YouTube channels of КПРФ TV, ЛДПР, Единая Россия; search «Дебаты ЦИК 2021».
+
+### CLI reference (v2)
+
+```bash
+# Task 1: classify images
+python clip_classifier.py --images data/images/ --template canonical
+python clip_classifier.py --images data/images/ --template political --eval data/labels.json
+
+# Task 2: VQA on a single image
+python llava_vqa.py --image data/images/sample.jpg --question expression
+python llava_vqa.py --image data/images/sample.jpg   # all 4 questions
+
+# Task 3: ingest videos
+python ingest_multimodal.py --videos data/videos/ --whisper-model base
+python ingest_multimodal.py --videos data/videos/ --no-frames  # transcripts only
+
+# Run the v2 app
+streamlit run political_assistant_v2.py
+```
+
+### v2 Grading Criteria
+
+| Criterion | Weight |
+|-----------|--------|
+| CLIP classification accuracy + confusion matrix | 20% |
+| LLaVA VQA accuracy + error analysis | 20% |
+| Video pipeline: transcription + frame descriptions | 25% |
+| Search interface (Tab 3: results with timestamps + frames) | 20% |
+| Code quality and local-only execution | 15% |
